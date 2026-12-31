@@ -19,9 +19,11 @@ jobs:
   build:
     if: github.event.pull_request.draft == false
     runs-on: macos-15-intel
+    timeout-minutes: 60
     env:
-      # Use the prebuilt GCC 15 package to avoid compiling GCC 16 from source on Intel.
-      GCC_VERSION: '15'
+      # Homebrew ships no Intel macOS bottle for gcc@16, so installing it
+      # compiles GCC from source for hours. gcc@15 is bottled for Intel.
+      GCC_VERSION: 15
 
     steps:
     - uses: actions/checkout@v7.0.1
