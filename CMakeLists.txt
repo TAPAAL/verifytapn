@@ -102,6 +102,15 @@ if (VERIFYTAPN_GetDependencies)
     endif()
     # Install location should be ${EXTERNAL_INSTALL_LOCATION}
 
+    # Dependencies do not inherit our build type. Without one, UDBM and UUtils are
+    # compiled unoptimised and with assertions, and UDBM's assertions re-validate
+    # the whole DBM in cubic time on almost every operation.
+    if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(DEPENDENCY_BUILD_TYPE Debug)
+    else ()
+        set(DEPENDENCY_BUILD_TYPE Release)
+    endif ()
+
     set(BOOST_PROGRAM_OPTIONS_LIBRARY
         ${EXTERNAL_INSTALL_LOCATION}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}boost_program_options${CMAKE_STATIC_LIBRARY_SUFFIX})
 
@@ -171,7 +180,8 @@ if (VERIFYTAPN_GetDependencies)
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         URL https://github.com/UPPAALModelChecker/UUtils/archive/refs/tags/v1.1.1.zip
         URL_HASH SHA256=5e0ccc6996f2eed47dc3ec7fb71cb6b79e0526db9b30622b552ba35a11f96424
-        CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION}
+        CMAKE_ARGS -DCMAKE_BUILD_TYPE=${DEPENDENCY_BUILD_TYPE}
+                   -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION}
                    -DCMAKE_PREFIX_PATH=${EXTERNAL_INSTALL_LOCATION}
                    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
                    -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
@@ -187,7 +197,8 @@ if (VERIFYTAPN_GetDependencies)
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         URL https://github.com/UPPAALModelChecker/UDBM/archive/refs/tags/v2.0.12.zip
         URL_HASH SHA512=a1217448fdbf0a358d2956b16b308de5baffff3bc2d988589758e52dc3bda81bd4eb50988a9ed19f1010be95b1ba2c6cfeccb535b7f7ed8aae022bfbeee868be
-        CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION}
+        CMAKE_ARGS -DCMAKE_BUILD_TYPE=${DEPENDENCY_BUILD_TYPE}
+                   -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION}
                    -DCMAKE_PREFIX_PATH=${EXTERNAL_INSTALL_LOCATION}
                    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
                    -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
