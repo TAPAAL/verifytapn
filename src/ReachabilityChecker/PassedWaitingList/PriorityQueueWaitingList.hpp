@@ -76,9 +76,11 @@ namespace VerifyTAPN {
 			}
 
 			queue.pop(); actualSize--;
-			node->node->Recolor(PASSED);
+			Node* next = node->node;
+			next->Recolor(PASSED);
+			delete node; // only deletes the wrapper, since next is not COVERED
 	//		assert(AllElementsAreWatingOrCovered(stack.begin(), stack.end()));
-			return node->node;
+			return next;
 		}
 }
 
