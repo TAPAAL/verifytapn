@@ -8,6 +8,9 @@ on:
     types: [synchronize, opened, reopened, ready_for_review]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: build-win-${{ github.head_ref }}
   cancel-in-progress: true
@@ -19,6 +22,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Install depends
       run: |
@@ -26,7 +31,9 @@ jobs:
         sudo apt-get install flex bison make mingw-w64 ninja-build
 
     - name: Build Release
-      run: cmake --workflow win64-release
+      uses: ./.github/actions/ci-release
+      with:
+        preset: win64-release
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v7.0.1
