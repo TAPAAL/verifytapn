@@ -16,6 +16,9 @@ jobs:
   build:
     if: github.event.pull_request.draft == false
     runs-on: macos-15-intel
+    env:
+      # Use the prebuilt GCC 15 package to avoid compiling GCC 16 from source on Intel.
+      GCC_VERSION: '15'
 
     steps:
     - uses: actions/checkout@v7.0.1
@@ -32,7 +35,7 @@ jobs:
 
     - name: Install depends
       run: |
-        GCC_VERSION=$(sed -nE 's/^set\(DEFAULT_GCC_VERSION ([0-9]+)\)$/\1/p' CMakeLists.txt)
+        GCC_VERSION=${GCC_VERSION:-$(sed -nE 's/^set\(DEFAULT_GCC_VERSION ([0-9]+)\)$/\1/p' CMakeLists.txt)}
         [[ $GCC_VERSION =~ ^[0-9]+$ ]]
         brew install cmake flex bison ninja "gcc@${GCC_VERSION}"
 
