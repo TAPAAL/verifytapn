@@ -21,6 +21,16 @@ cmake() {
   done
 }
 export -f cmake
+
+expect_cache_recovery() {
+  # Keep simulated failures out of GitHub annotations, but verify the warning.
+  if ! bash "$script" >recovery.log 2>&1 || ! grep -q '^::warning::Invalid dependency cache' recovery.log; then
+    echo "Expected cache recovery for $PRESET" >&2
+    cat recovery.log >&2
+    exit 1
+  fi
+}
+
 for PRESET in release win64-release; do
   export PRESET
   prefix="build-$PRESET/external"
@@ -30,11 +40,11 @@ for PRESET in release win64-release; do
   bash "$script"
   [[ $(wc -l < builds) -eq 1 ]]
   rm "$prefix/lib/unfoldtacpn/libunfoldtacpn.a"
-  bash "$script"
+  expect_cache_recovery
   echo damaged > "$prefix/include/extra.h"
-  bash "$script"
+  expect_cache_recovery
   rm "$prefix/.installed-sha256"
-  bash "$script"
+  expect_cache_recovery
   [[ $(wc -l < builds) -eq 4 ]]
   bash "$script"
   [[ $(wc -l < builds) -eq 4 ]]
