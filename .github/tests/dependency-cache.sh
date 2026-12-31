@@ -38,4 +38,10 @@ for PRESET in release win64-release; do
   [[ $(wc -l < builds) -eq 4 ]]
   bash "$script"
   [[ $(wc -l < builds) -eq 4 ]]
+
+  # A non-exact restore can leave stale files behind even though it is a miss.
+  rm "$prefix/include/extra.h"
+  touch "$prefix/stale"
+  CACHE_HIT=false bash "$script"
+  [[ ! -e "$prefix/stale" && $(wc -l < builds) -eq 5 ]]
 done

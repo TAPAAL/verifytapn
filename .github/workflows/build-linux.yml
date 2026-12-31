@@ -23,6 +23,9 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Test dependency cache recovery
+      run: bash .github/tests/dependency-cache.sh
+
     - name: ubuntu install depends
       run: |
         GCC_VERSION=$(sed -nE 's/^set\(DEFAULT_GCC_VERSION ([0-9]+)\)$/\1/p' CMakeLists.txt)
