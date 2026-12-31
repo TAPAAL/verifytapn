@@ -219,6 +219,7 @@ elseif (VERIFYTAPN_GetDependencies)
         sparsehash-ext
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         URL https://github.com/sparsehash/sparsehash/archive/sparsehash-2.0.4.zip
+        URL_HASH SHA256=1c586e1ccbe1a5ada96bf98ec7411006afb758af3b9296254e6581593f728a54
         CONFIGURE_COMMAND CC=${CMAKE_C_COMPILER} CXX=${CMAKE_CXX_COMPILER} ./configure --prefix=${CMAKE_BINARY_DIR}/external CXXFLAGS=-std=c++11 ${SPARSEHASH_HOST}
         BUILD_COMMAND CC=${CMAKE_C_COMPILER} CXX=${CMAKE_CXX_COMPILER} make -j${DEPENDENCY_JOBS}
         INSTALL_COMMAND make install

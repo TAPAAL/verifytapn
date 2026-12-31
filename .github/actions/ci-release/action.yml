@@ -19,29 +19,36 @@ runs:
           default=$(sed -nE 's/^set\(DEFAULT_GCC_VERSION ([0-9]+)\)$/\1/p' CMakeLists.txt)
           compiler="g++-${GCC_VERSION:-$default}"
         fi
-        version=$("$compiler" -dumpfullversion)
-        target=$("$compiler" -dumpmachine)
+        {
+          "$compiler" -v 2>&1
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            xcrun --show-sdk-version
+            xcodebuild -version
+          else
+            cat /etc/os-release
+          fi
+        } > "$RUNNER_TEMP/toolchain.txt"
+        fingerprint=$(shasum -a 256 "$RUNNER_TEMP/toolchain.txt" | cut -d' ' -f1)
         revision=$(git ls-remote --exit-code https://github.com/TAPAAL/unfoldTACPN refs/heads/main | cut -f1)
         [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
         echo "revision=$revision" >> "$GITHUB_OUTPUT"
-        echo "toolchain=$target-$version" >> "$GITHUB_OUTPUT"
+        echo "toolchain=$fingerprint" >> "$GITHUB_OUTPUT"
 
     - name: Cache installed headers and libraries
       id: cache
-      uses: actions/cache@v6.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
       with:
         path: build-${{ inputs.preset }}/external
-        key: deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.preset }}-${{ steps.deps.outputs.toolchain }}-${{ steps.deps.outputs.revision }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'toolchain-*.cmake') }}
+        key: deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.preset }}-${{ steps.deps.outputs.toolchain }}-${{ steps.deps.outputs.revision }}-${{ hashFiles('.github/actions/ci-release/*', 'CMakeLists.txt', 'CMakePresets.json', 'toolchain-*.cmake') }}
 
-    - name: Build missing dependencies
-      if: steps.cache.outputs.cache-hit != 'true'
+    - name: Validate or build dependencies
       shell: bash
       env:
         PRESET: ${{ inputs.preset }}
         REVISION: ${{ steps.deps.outputs.revision }}
-      run: |
-        cmake --preset "$PRESET" -DVERIFYTAPN_REUSE_DEPENDENCIES=OFF -DVERIFYTAPN_UNFOLD_REVISION="$REVISION"
-        cmake --build --preset "$PRESET-deps"
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: bash "$GITHUB_ACTION_PATH/dependencies.sh"
 
     - name: Build verifytapn
       shell: bash
