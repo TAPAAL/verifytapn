@@ -20,7 +20,7 @@ namespace VerifyTAPN {
 
     void SuccessorGenerator::UpdateArcInfo(const SymbolicMarking *marking, int currInputPlaceIndex, const TAPN::TimeInterval & ti, unsigned int & currInputArcIdx)
     {
-        unsigned int nTokensFromCurrInputPlace = 0;
+        unsigned int& tokenCount = arcsArray.at(currInputArcIdx);
         for(unsigned int i = 0; i < marking->NumberOfTokens(); i++)
 		{
 			int placeIndex = marking->GetTokenPlacement(i);
@@ -32,12 +32,8 @@ namespace VerifyTAPN {
 
 				if(potentiallyUsable)
 				{
-					assert(currInputArcIdx <= nInputArcs);
-					assert(nTokensFromCurrInputPlace <= static_cast<unsigned int>(options.GetKBound()));
-
-					arcsArray[currInputArcIdx] = arcsArray[currInputArcIdx] + 1;
-					tokenIndices->insert_element(currInputArcIdx,nTokensFromCurrInputPlace, i);
-					nTokensFromCurrInputPlace++;
+					tokenIndices[TokenOffset(currInputArcIdx, tokenCount)] = i;
+					++tokenCount;
 				}
 			}
 		}
@@ -165,7 +161,7 @@ namespace VerifyTAPN {
 			auto* ta = transition.GetTransportArcs()[i];
 			const TAPN::TimeInterval& ti = ta->Interval();
 
-			int tokenIndex = tokenIndices->at_element(currentTransitionIndex+i, currentPermutationindices[i]);
+			int tokenIndex = tokenIndices[TokenOffset(currentTransitionIndex+i, currentPermutationindices[i])];
 			int outputPlaceIndex = tapn.GetPlaceIndex(ta->Destination());
 
 			// constrain dbm with the guard of the input arc
@@ -195,7 +191,7 @@ namespace VerifyTAPN {
 			for(std::list<int>::const_iterator opIter = outputPlaces.begin(); opIter != outputPlaces.end(); ++opIter)
 			{
 				// change placement
-				int tokenIndex = tokenIndices->at_element(currentTransitionIndex+offset+i, currentPermutationindices[offset+i]);
+				int tokenIndex = tokenIndices[TokenOffset(currentTransitionIndex+offset+i, currentPermutationindices[offset+i])];
 				int outputPlaceIndex = *opIter;
 
 				// constrain dbm with the guard of the input arc
@@ -216,7 +212,7 @@ namespace VerifyTAPN {
 
 		// reset clocks of moved tokens
 		for (unsigned int i = transition.NumberOfTransportArcs(); i < presetSize; ++i) {
-			int tokenIndex = tokenIndices->at_element(currentTransitionIndex+i, currentPermutationindices[i]);
+			int tokenIndex = tokenIndices[TokenOffset(currentTransitionIndex+i, currentPermutationindices[i])];
 
 			next->Reset(tokenIndex);
 		}
@@ -272,7 +268,7 @@ namespace VerifyTAPN {
 			// handle transport arcs
 			for(unsigned int i = 0; i < transition.NumberOfTransportArcs(); i++)
 			{
-				int tokenIndex = tokenIndices->at_element(currentTransitionIndex+i, currentPermutationindices[i]);
+				int tokenIndex = tokenIndices[TokenOffset(currentTransitionIndex+i, currentPermutationindices[i])];
 				auto* ia = transition.GetTransportArcs()[i];
 				const TAPN::TimeInterval& ti = ia->Interval();
 				int indexAfterFiring = tokenIndex;
@@ -291,7 +287,7 @@ namespace VerifyTAPN {
 			// handle normal arcs
 			for(unsigned int i = 0; i < transition.NumberOfInputArcs(); ++i)
 			{
-				int tokenIndex = tokenIndices->at_element(currentTransitionIndex+offset+i, currentPermutationindices[offset+i]);
+				int tokenIndex = tokenIndices[TokenOffset(currentTransitionIndex+offset+i, currentPermutationindices[offset+i])];
 				auto* ia = preset[i];
 				const TAPN::TimeInterval& ti = ia->Interval();
 				int indexAfterFiring = tokenIndex;
@@ -389,21 +385,33 @@ namespace VerifyTAPN {
 		out << "\nArcs Array:\n";
 		out << "------------------\n";
 
-		for(unsigned int i = 0; i < nInputArcs; i++)
+		for(std::size_t i = 0; i < arcsArray.size(); i++)
 		{
 			out << i << ": " << arcsArray[i] << "\n";
 		}
 
 		out << "\nTransitions Array:\n";
 				out << "------------------\n";
-		for(int j =0;j< numberOfTransitions;j++){
+		for(std::size_t j = 0; j < transitionStatistics.size(); ++j){
 			out << j << ": " << transitionStatistics[j] << "\n";
 		}
 
 		out << "\n\nToken Indices:\n";
 		out << "----------------------\n";
 
-		out << *tokenIndices << "\n";
+		out << "[" << arcsArray.size() << "," << tokensPerArc << "](";
+		for (std::size_t arc = 0; arc < arcsArray.size(); ++arc)
+		{
+			if (arc != 0) out << ",";
+			out << "(";
+			for (std::size_t column = 0; column < tokensPerArc; ++column)
+			{
+				if (column != 0) out << ",";
+				out << tokenIndices[TokenOffset(arc, column)];
+			}
+			out << ")";
+		}
+		out << ")\n";
 	}
 
 	void SuccessorGenerator::PrintTransitionStatistics(std::ostream& out) const {
