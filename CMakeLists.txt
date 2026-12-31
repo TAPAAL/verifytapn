@@ -93,7 +93,24 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${VERIFYTAPN_TARGETDIR}/bin)
 find_package(FLEX 2.6.0 REQUIRED)
 find_package(BISON 3.5.0 REQUIRED)
 
+option(VERIFYTAPN_REUSE_DEPENDENCIES "Use a previously installed external dependency tree" OFF)
+set(VERIFYTAPN_UNFOLD_REVISION main CACHE STRING "unfoldTACPN revision to build")
+
 if (VERIFYTAPN_GetDependencies)
+    set(BOOST_PROGRAM_OPTIONS_LIBRARY
+        ${EXTERNAL_INSTALL_LOCATION}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}boost_program_options${CMAKE_STATIC_LIBRARY_SUFFIX})
+
+    set(CMAKE_PREFIX_PATH ${EXTERNAL_INSTALL_LOCATION};${CMAKE_PREFIX_PATH})
+    link_directories(${EXTERNAL_INSTALL_LOCATION}/lib)
+    include_directories(${EXTERNAL_INSTALL_LOCATION}/include)
+endif()
+
+if (VERIFYTAPN_GetDependencies AND VERIFYTAPN_REUSE_DEPENDENCIES)
+    # Preserve the target names used by subdirectories without scheduling external builds.
+    foreach(dep IN ITEMS boost rapidxml unfoldtacpn xxhash uutils udbm sparsehash)
+        add_custom_target(${dep}-ext)
+    endforeach()
+elseif (VERIFYTAPN_GetDependencies)
     include(ExternalProject)
     include(ProcessorCount)
     ProcessorCount(DEPENDENCY_JOBS)
@@ -101,9 +118,6 @@ if (VERIFYTAPN_GetDependencies)
         set(DEPENDENCY_JOBS 1)
     endif()
     # Install location should be ${EXTERNAL_INSTALL_LOCATION}
-
-    set(BOOST_PROGRAM_OPTIONS_LIBRARY
-        ${EXTERNAL_INSTALL_LOCATION}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}boost_program_options${CMAKE_STATIC_LIBRARY_SUFFIX})
 
     if (UNIX AND NOT APPLE)
         set(BOOST_CONFIG_JAM "using gcc : : ${CMAKE_CXX_COMPILER}")
@@ -147,7 +161,7 @@ if (VERIFYTAPN_GetDependencies)
         unfoldtacpn-ext
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         GIT_REPOSITORY https://github.com/TAPAAL/unfoldTACPN
-        GIT_TAG main
+        GIT_TAG ${VERIFYTAPN_UNFOLD_REVISION}
         CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER} -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} -DCMAKE_INSTALL_PREFIX=${EXTERNAL_INSTALL_LOCATION} -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release -DFLEX_EXECUTABLE=${FLEX_EXECUTABLE} -DBISON_EXECUTABLE=${BISON_EXECUTABLE}
     )
 
@@ -210,11 +224,7 @@ if (VERIFYTAPN_GetDependencies)
         INSTALL_COMMAND make install
         BUILD_IN_SOURCE 1
     )
-
-    set(CMAKE_PREFIX_PATH ${EXTERNAL_INSTALL_LOCATION};${CMAKE_PREFIX_PATH})
-    link_directories(${EXTERNAL_INSTALL_LOCATION}/lib)
-    include_directories(${EXTERNAL_INSTALL_LOCATION}/include)
-endif (VERIFYTAPN_GetDependencies)
+endif()
 
 if (CMAKE_BUILD_TYPE MATCHES Prebuild)
     # dummy for pre-build

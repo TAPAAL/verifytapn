@@ -27,7 +27,7 @@ jobs:
         sudo apt install -f flex bison make ninja-build "gcc-${GCC_VERSION}" "g++-${GCC_VERSION}"
 
     - name: Build Release
-      run: cmake --workflow release
+      uses: ./.github/actions/ci-release
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v7.0.1
