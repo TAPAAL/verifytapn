@@ -33,17 +33,21 @@ runs:
         path: build-${{ inputs.preset }}/external
         key: deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.preset }}-${{ steps.deps.outputs.toolchain }}-${{ steps.deps.outputs.revision }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'toolchain-*.cmake') }}
 
-    - name: Build verifytapn
+    - name: Build missing dependencies
+      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         PRESET: ${{ inputs.preset }}
         REVISION: ${{ steps.deps.outputs.revision }}
-        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
       run: |
-        if [[ "$CACHE_HIT" != true ]]; then
-          cmake --preset "$PRESET" -DVERIFYTAPN_REUSE_DEPENDENCIES=OFF -DVERIFYTAPN_UNFOLD_REVISION="$REVISION"
-          cmake --build --preset "$PRESET-deps"
-        fi
+        cmake --preset "$PRESET" -DVERIFYTAPN_REUSE_DEPENDENCIES=OFF -DVERIFYTAPN_UNFOLD_REVISION="$REVISION"
+        cmake --build --preset "$PRESET-deps"
+
+    - name: Build verifytapn
+      shell: bash
+      env:
+        PRESET: ${{ inputs.preset }}
+      run: |
         # Exercise the same installed-only build even on the first run.
         cmake --preset "$PRESET" -DVERIFYTAPN_REUSE_DEPENDENCIES=ON
         cmake --build --preset "$PRESET"
