@@ -7,6 +7,7 @@
 #include "../Core/SymbolicMarking/MarkingFactory.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <ostream>
 #include <stdexcept>
@@ -71,8 +72,8 @@ namespace VerifyTAPN {
 	private:
 	    std::size_t TokenOffset(std::size_t arc, std::size_t column) const
 	    {
-	        if (arc >= arcsArray.size() || column >= tokensPerArc)
-	            throw std::out_of_range("Token index outside arc row");
+	        assert(arc < arcsArray.size());
+	        assert(column < tokensPerArc);
 	        return arc * tokensPerArc + column;
 	    }
 
